@@ -1,2 +1,12 @@
 .venv/*
 .idea/*
+.idea/discord.xml
+__pycache__/CityRouteOptimizer.cpython-314.pyc
+__pycache__/Graph.cpython-314.pyc
+raport/CityRouteOptimizer.aux
+raport/CityRouteOptimizer.fdb_latexmk
+raport/CityRouteOptimizer.fls
+raport/CityRouteOptimizer.log
+raport/CityRouteOptimizer.out
+raport/CityRouteOptimizer.pdf
+raport/CityRouteOptimizer.synctex.gz

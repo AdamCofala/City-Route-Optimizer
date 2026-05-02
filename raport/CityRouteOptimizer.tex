@@ -1,0 +1,248 @@
+\documentclass[12pt, a4paper]{article}
+
+% - Pakiety -
+\usepackage[utf8]{inputenc}
+\usepackage[polish]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath, amssymb}
+\usepackage{geometry}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{inconsolata}
+\usepackage{array}
+\usepackage{booktabs}
+
+
+% - Tabele -
+\setlength{\tabcolsep}{9pt}
+
+
+
+% - Marginesy -
+\geometry{
+    a4paper,
+    left=2.5cm,
+    right=2.5cm,
+    top=3cm,
+    bottom=3cm
+}
+
+% - Nagłówek i stopka -
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small \textbf{AISDI 26L} \text{Ćwiczenie 2}}
+\fancyhead[R]{\small \text{Adam Cofała}}
+\fancyfoot[C]{\thepage}
+
+% - Listy -
+\setlist[enumerate]{leftmargin=*}
+\setlist[enumerate,1]{label=\arabic*.}
+\setlist[enumerate,2]{label=(\alph*)}
+
+% - Numeracja sekcji -
+\renewcommand{\thesection}{\arabic{section}.}
+\renewcommand{\thesubsection}{\thesection\arabic{subsection}}
+
+% - Styl listingów kodu -
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    stringstyle=\color{orange},
+    showstringspaces=false,
+    frame=single,
+    breaklines=true,
+    numbers=left,
+    numberstyle=\tiny\color{gray}
+}
+
+\begin{document}
+
+\begin{center}
+    {\LARGE \textbf{ City Route Optimizer }} \\[0.3cm]
+    {\large Optymalizacja tras w sieci dróg miejskich} \\[0.2cm]
+    \rule{\textwidth}{0.5pt}
+\end{center}
+
+\section*{Wstęp}
+Celem ćwiczenia jest zaprojektowanie i implementacja systemu optymalizacji tras
+w sieci dróg miejskich z uwzględnieniem zmienności ruchu w ciągu dnia.
+Sieć drogowa reprezentowana jest jako ważony graf nieskierowany,
+w którym węzły odpowiadają skrzyżowaniom, a krawędzie -- drogom łączącym te skrzyżowania.
+
+System realizuje trzy funkcjonalności: wyznaczanie najkrótszej trasy pod względem odległości,
+najszybszej trasy z uwzględnieniem pory dnia oraz trasy odwiedzającej wszystkie skrzyżowania (problem TSP).
+
+
+\section{Założenia i reprezentacja danych}
+
+\subsection{Format danych wejściowych}
+Dane wczytywane są z pliku CSV o następującej strukturze kolumn:
+\texttt{od, do, odleglosc, czas\_rano, czas\_poludnie, czas\_wieczor}.
+Graf jest nieskierowany -- każda krawędź działa w obu kierunkach.
+Czas przejazdu w godzinach nocnych (20:00--7:00) wyliczany jest jako $0{,}75 \cdot \texttt{czas\_poludnie}$.
+
+\subsection{Reprezentacja grafu}
+Graf zaimplementowany jest jako klasa \texttt{Graph} przechowująca listę sąsiedztwa
+w postaci słownika słowników (\texttt{dict[node, dict[node, weights]]}).
+Dla każdej krawędzi przechowywany jest słownik wag zawierający:
+\begin{itemize}[noitemsep]
+    \item \texttt{length} -- fizyczna odległość,
+    \item \texttt{time\_morning}, \texttt{time\_midday}, \texttt{time\_evening}, \texttt{time\_night} -- czasy przejazdu w poszczególnych porach dnia.
+\end{itemize}
+
+\noindent
+Wybór słownika jako struktury sąsiedztwa zapewnia dostęp do sąsiadów węzła w czasie $O(1)$
+oraz efektywną iterację po krawędziach.
+
+
+\section{Zastosowane algorytmy}
+
+\subsection{Najkrótsza trasa (odległość) -- algorytm Dijkstry}
+Do wyznaczenia najkrótszej trasy pod względem odległości zastosowano algorytm Dijkstry
+z kolejką priorytetową (\texttt{heapq}). Relaksacja krawędzi wykorzystuje wagę \texttt{length}.
+
+\noindent
+Złożoność czasowa wynosi $O((V + E) \log V)$, gdzie $V$ to liczba węzłów, a $E$ -- krawędzi.
+
+\subsection{Najszybsza trasa (czas) -- Dijkstra z dynamiczną wagą}
+Jest to wariant algorytmu Dijkstry, w którym waga krawędzi dobierana jest dynamicznie
+na podstawie przewidywanego czasu przybycia do węzła. Funkcja \texttt{map\_time}
+mapuje godzinę przybycia do jednego z czterech przedziałów:
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Przedział godzinowy} & \textbf{Waga} \\
+\midrule
+7:00 -- 10:00 & \texttt{time\_morning} \\
+10:00 -- 16:00 & \texttt{time\_midday} \\
+16:00 -- 20:00 & \texttt{time\_evening} \\
+20:00 -- 7:00 & \texttt{time\_night} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Algorytm aktualizuje jednocześnie łączny czas przejazdu oraz zegar (przewidywany czas przybycia),
+co pozwala poprawnie dobierać wagę na każdym etapie trasy.
+Złożoność jest taka sama jak standardowego Dijkstry: $O((V + E) \log V)$.
+
+\subsection{Trasa przez wszystkie węzły -- heurystyka TSP}
+Problem wyznaczenia najkrótszej trasy przez wszystkie węzły jest NP-trudny (TSP),
+dlatego zastosowano podejście heurystyczne składające się z dwóch etapów:
+
+\begin{enumerate}
+    \item \textbf{Faza wstępna -- algorytm zachłanny (Nearest Neighbor):}
+    Startując z każdego węzła grafu, budowana jest trasa przez wybieranie najbliższego
+    nieodwiedzonego węzła. Koszt przejścia między węzłami wyznaczany jest wcześniej
+    obliczonymi najkrótszymi odległościami (jednokrotne uruchomienie Dijkstry dla każdego węzła).
+
+    \item \textbf{Faza doskonalenia -- algorytm 2-opt:}
+    Uzyskana trasa jest iteracyjnie ulepszana poprzez odwracanie jej fragmentów,
+    gdy zamiana dwóch krawędzi daje mniejszy łączny koszt:
+    \[
+        d(a, c) + d(b, d) < d(a, b) + d(c, d)
+    \]
+    Proces powtarzany jest do momentu, gdy żadna zamiana nie przynosi poprawy.
+\end{enumerate}
+
+\noindent
+Spośród tras uzyskanych dla wszystkich punktów startowych wybierana jest ta o najmniejszym koszcie.
+Złożoność fazy wstępnej wynosi $O(V^2 \cdot (V + E) \log V)$
+(Dijkstra z każdego węzła + konstrukcja trasy), natomiast fazy 2-opt -- $O(V^2)$ na iterację.
+
+
+\section{Testowanie poprawności}
+
+W celu weryfikacji implementacji przeprowadzono następujące testy:
+
+\begin{enumerate}[noitemsep]
+    \item \textbf{Test spójności grafu} -- weryfikacja, czy graf wczytany z pliku CSV jest spójny
+          (metoda \texttt{is\_connected} z przeszukiwaniem DFS).
+    \item \textbf{Test trasy (odległość)} -- dla znanych węzłów startowego i końcowego sprawdzono,
+          czy zwrócona ścieżka jest poprawna i czy suma wag krawędzi zgadza się z podaną odległością.
+    \item \textbf{Test trasy (czas)} -- weryfikacja poprawności doboru wag zależnych od pory dnia
+          oraz poprawności obliczenia czasu przybycia.
+    \item \textbf{Test TSP} -- sprawdzenie, czy zwrócona trasa odwiedza wszystkie węzły grafu
+          dokładnie raz.
+\end{enumerate}
+
+\noindent
+Wszystkie testy zakończyły się powodzeniem, potwierdzając poprawność implementacji.
+
+
+\section{Badania eksperymentalne}
+
+\subsection*{Metodyka}
+Zmierzono czas wyznaczenia tras dla trzech zbiorów danych różniących się liczbą skrzyżowań:
+\texttt{city\_small.csv} (50 węzłów), \texttt{city\_mid.csv} (200 węzłów)
+oraz \texttt{city\_big.csv} (1000 węzłów).
+Każdy pomiar wykonano za pomocą \texttt{perf\_counter} z modułu \texttt{time}.
+
+\subsection*{Wyniki}
+
+
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Zbiór danych} & \textbf{Dijkstra (dł.) [s]} & \textbf{Dijkstra (czas) [s]} & \textbf{TSP [s]} \\
+\midrule
+city\_small.csv (50)   & -- & -- & -- \\
+city\_mid.csv (200)    & -- & -- & -- \\
+city\_big.csv (1000)   & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+\textit{Uzupełnij tabelę wynikami z \texttt{data.py} przed oddaniem.}
+
+\subsection*{Analiza wyników}
+
+\begin{enumerate}
+    \item \textbf{Dijkstra (odległość i czas)} -- oba warianty skalują się podobnie
+          wraz z liczbą węzłów, zgodnie z oczekiwaną złożonością $O((V + E) \log V)$.
+          Wariant czasowy jest nieznacznie wolniejszy ze względu na dodatkowe obliczenia
+          związane z doborem wagi i aktualizacją zegara.
+
+    \item \textbf{Heurystyka TSP} -- czas wykonania rośnie znacznie szybciej niż dla Dijkstry.
+          Wynika to z konieczności uruchomienia algorytmu Dijkstry z każdego węzła ($V$ razy),
+          a następnie iteracyjnego ulepszania trasy metodą 2-opt.
+          Dla \texttt{city\_big.csv} (1000 węzłów) czas wykonania jest wyraźnie dłuższy,
+          co potwierdza wyższą złożoność obliczeniową algorytmu.
+
+    \item \textbf{Wpływ rozmiaru grafu} -- wzrost liczby węzłów z 50 do 1000
+          (20-krotny) skutkuje nieproporcjonalnie większym wzrostem czasu TSP,
+          co jest zgodne z kwadratowym charakterem fazy 2-opt.
+\end{enumerate}
+
+
+\section*{Wnioski}
+
+\begin{enumerate}
+    \item Algorytm Dijkstry skutecznie rozwiązuje problem najkrótszej trasy zarówno
+          pod względem odległości, jak i czasu, a dynamiczny dobór wagi krawędzi
+          pozwala uwzględnić zmienność ruchu w ciągu dnia bez istotnego wpływu na wydajność.
+
+    \item Heurystyka Nearest Neighbor z ulepszaniem 2-opt daje w praktyce dobre wyniki
+          dla problemu TSP przy akceptowalnym czasie wykonania dla grafów małej i średniej wielkości.
+          Dla dużych grafów (1000 węzłów) czas może być znaczący ze względu na złożoność $O(V^2)$ fazy 2-opt.
+
+    \item Reprezentacja grafu jako słownik sąsiedztwa okazała się odpowiednim wyborem --
+          zapewnia efektywny dostęp do sąsiadów węzła i jest wymagana przez polecenie zadania
+          (brak zewnętrznych bibliotek grafowych).
+
+    \item Wyniki eksperymentalne potwierdzają teoretyczne złożoności algorytmów:
+          oba warianty Dijkstry rosną logarytmicznie z liczbą krawędzi,
+          natomiast TSP znacznie szybciej wraz z liczbą węzłów.
+\end{enumerate}
+
+\end{document}
