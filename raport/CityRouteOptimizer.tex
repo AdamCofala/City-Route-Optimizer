@@ -187,23 +187,20 @@ Zmierzono czas wyznaczenia tras dla trzech zbiorów danych różniących się li
 oraz \texttt{city\_big.csv} (1000 węzłów).
 Każdy pomiar wykonano za pomocą \texttt{perf\_counter} z modułu \texttt{time}.
 
-\subsection*{Wyniki}
-
+\subsection*{Wyniki \footnote{Dla grafu small.csv nie jest możliwe utworzenie ścieżki pomiędzy wszystkimi skrzyżowaniami, gdyż graf nie jest spójny}
+}
 
 \begin{center}
 \begin{tabular}{lrrr}
 \toprule
 \textbf{Zbiór danych} & \textbf{Dijkstra (dł.) [s]} & \textbf{Dijkstra (czas) [s]} & \textbf{TSP [s]} \\
 \midrule
-city\_small.csv (50)   & -- & -- & -- \\
-city\_mid.csv (200)    & -- & -- & -- \\
-city\_big.csv (1000)   & -- & -- & -- \\
+city\_small.csv (50)   & 0.003 & 0.007 & X  \\
+city\_mid.csv (200)    & 0.007 & 0.02 & 8.0178 \\
+city\_big.csv (1000)   & 0.0146 & 0.0250 & 1915.83 \\
 \bottomrule
 \end{tabular}
 \end{center}
-
-\noindent
-\textit{Uzupełnij tabelę wynikami z \texttt{data.py} przed oddaniem.}
 
 \subsection*{Analiza wyników}
 
@@ -224,7 +221,7 @@ city\_big.csv (1000)   & -- & -- & -- \\
           co jest zgodne z kwadratowym charakterem fazy 2-opt.
 \end{enumerate}
 
-
+\newpage
 \section*{Wnioski}
 
 \begin{enumerate}

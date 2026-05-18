@@ -1,7 +1,6 @@
-
 class Graph:
     def __init__(self):
-        self.adj = {}  # Node -> Neighbours with weights
+        self.adj = {}  # {node: {neighbor: weights_dict}}
 
     def add_node(self, node):
         if node not in self.adj:
@@ -20,8 +19,3 @@ class Graph:
 
     def nodes(self):
         return self.adj.keys()
-
-
-
-
-
