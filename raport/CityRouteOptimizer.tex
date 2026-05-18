@@ -36,8 +36,8 @@
 % - Nagłówek i stopka -
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small \textbf{AISDI 26L} \text{Ćwiczenie 2}}
-\fancyhead[R]{\small \text{Adam Cofała}}
+\fancyhead[L]{\small \textbf{AISDI 26L} Ćwiczenie 2}
+\fancyhead[R]{\small Adam Cofała}
 \fancyfoot[C]{\thepage}
 
 % - Listy -
@@ -156,8 +156,10 @@ dlatego zastosowano podejście heurystyczne składające się z dwóch etapów:
 
 \noindent
 Spośród tras uzyskanych dla wszystkich punktów startowych wybierana jest ta o najmniejszym koszcie.
-Złożoność fazy wstępnej wynosi $O(V^2 \cdot (V + E) \log V)$
-(Dijkstra z każdego węzła + konstrukcja trasy), natomiast fazy 2-opt -- $O(V^2)$ na iterację.
+Złożoność fazy wstępnej wynosi $O\bigl(V \cdot (V + E) \log V + V^3\bigr)$
+(Dijkstra z każdego węzła $\rightarrow V \cdot O((V+E)\log V)$,
+konstrukcja tras Nearest Neighbor dla każdego startu $\rightarrow V \cdot O(V^2) = O(V^3)$).
+Faza 2-opt ma złożoność $O(V^2)$ na jedną iterację.
 
 
 \section{Testowanie poprawności}
@@ -187,20 +189,24 @@ Zmierzono czas wyznaczenia tras dla trzech zbiorów danych różniących się li
 oraz \texttt{city\_big.csv} (1000 węzłów).
 Każdy pomiar wykonano za pomocą \texttt{perf\_counter} z modułu \texttt{time}.
 
-\subsection*{Wyniki \footnote{Dla grafu small.csv nie jest możliwe utworzenie ścieżki pomiędzy wszystkimi skrzyżowaniami, gdyż graf nie jest spójny}
-}
+\subsection*{Wyniki}
 
 \begin{center}
 \begin{tabular}{lrrr}
 \toprule
 \textbf{Zbiór danych} & \textbf{Dijkstra (dł.) [s]} & \textbf{Dijkstra (czas) [s]} & \textbf{TSP [s]} \\
 \midrule
-city\_small.csv (50)   & 0.003 & 0.007 & X  \\
-city\_mid.csv (200)    & 0.007 & 0.02 & 8.0178 \\
+city\_small.csv (50)   & 0.003 & 0.007 & ---  \\
+city\_mid.csv (200)    & 0.007 & 0.02  & 8.0178 \\
 city\_big.csv (1000)   & 0.0146 & 0.0250 & 1915.83 \\
 \bottomrule
 \end{tabular}
 \end{center}
+
+\noindent
+Dla grafu \texttt{city\_small.csv} nie jest możliwe utworzenie trasy TSP odwiedzającej wszystkie
+skrzyżowania, ponieważ graf nie jest spójny.\footnote{Brak spójności uniemożliwia istnienie ścieżki
+Hamiltona -- problem TSP nie ma rozwiązania dla tego zbioru.}
 
 \subsection*{Analiza wyników}
 
@@ -218,7 +224,7 @@ city\_big.csv (1000)   & 0.0146 & 0.0250 & 1915.83 \\
 
     \item \textbf{Wpływ rozmiaru grafu} -- wzrost liczby węzłów z 50 do 1000
           (20-krotny) skutkuje nieproporcjonalnie większym wzrostem czasu TSP,
-          co jest zgodne z kwadratowym charakterem fazy 2-opt.
+          co jest zgodne z kwadratowym i sześciennym charakterem składowych heurystyki.
 \end{enumerate}
 
 \newpage
@@ -231,7 +237,8 @@ city\_big.csv (1000)   & 0.0146 & 0.0250 & 1915.83 \\
 
     \item Heurystyka Nearest Neighbor z ulepszaniem 2-opt daje w praktyce dobre wyniki
           dla problemu TSP przy akceptowalnym czasie wykonania dla grafów małej i średniej wielkości.
-          Dla dużych grafów (1000 węzłów) czas może być znaczący ze względu na złożoność $O(V^2)$ fazy 2-opt.
+          Dla dużych grafów (1000 węzłów) czas może być znaczący ze względu na złożoność
+          $O(V \cdot (V+E) \log V + V^3)$ fazy wstępnej oraz $O(V^2)$ na iterację 2-opt.
 
     \item Reprezentacja grafu jako słownik sąsiedztwa okazała się odpowiednim wyborem --
           zapewnia efektywny dostęp do sąsiadów węzła i jest wymagana przez polecenie zadania

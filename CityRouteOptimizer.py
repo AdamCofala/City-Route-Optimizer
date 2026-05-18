@@ -249,7 +249,9 @@ def main():
         f"Shortest time: {time_value:.2f} | Arrival: {arrival_time} | Path: {time_path}"
     )
 
-    print(f"--- TSP path --- \n {optimizer.all_nodes_route()}")
+    print("--- TSP path --- \n")
+    path, dist = optimizer.all_nodes_route()
+    print(f"Path: {path} | Total distance: {dist:.2f}")
 
 
 if __name__ == "__main__":
